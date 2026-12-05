@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - run: sudo apt-get update && sudo apt-get install -y osmium-tool
       - run: |
           curl -fL --retry 3 https://download.geofabrik.de/south-america/argentina-latest.osm.pbf -o /tmp/ar.pbf
@@ -36,4 +38,11 @@ jobs:
           git config user.name 'AeroControl cartography'
           git config user.email 'actions@users.noreply.github.com'
           git add assets/maps
-          git commit -m 'Publish local OpenStreetMap data' && git push
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Publish local OpenStreetMap data'
+          for attempt in 1 2 3 4 5; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+          done
+          exit 1
