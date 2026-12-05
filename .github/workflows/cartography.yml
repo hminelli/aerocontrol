@@ -1,0 +1,39 @@
+name: Build local cartography
+on:
+  push:
+    paths: ['.github/workflows/cartography.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y osmium-tool
+      - run: |
+          curl -fL --retry 3 https://download.geofabrik.de/south-america/argentina-latest.osm.pbf -o /tmp/ar.pbf
+          osmium extract -b -59.8,-35.55,-57.35,-33.75 /tmp/ar.pbf -o /tmp/region.pbf
+          osmium tags-filter /tmp/region.pbf w/natural=water,coastline w/waterway=river,canal w/highway=motorway,trunk,primary,secondary,tertiary,residential w/leisure=park w/landuse=forest,residential,industrial -o /tmp/filtered.pbf
+          osmium export /tmp/filtered.pbf -f geojsonseq -o /tmp/map.jsonl
+      - run: |
+          mkdir -p assets/maps
+          python - <<'PY'
+          import json
+          groups={'water':[],'roads':[],'local':[]}
+          for line in open('/tmp/map.jsonl'):
+              f=json.loads(line.lstrip('\x1e')); t=f['properties']; g=f['geometry']; typ=g['type']
+              if typ not in ('LineString','Polygon','MultiPolygon','MultiLineString'): continue
+              key='water' if 'waterway' in t or t.get('natural') in ('water','coastline') else 'roads' if t.get('highway') in ('motorway','trunk','primary') else 'local'
+              parts=[g['coordinates']] if typ=='LineString' else g['coordinates'] if typ in ('Polygon','MultiLineString') else [p[0] for p in g['coordinates']]
+              for p in parts:
+                  if key=='local' and not any(-58.78<x<-58.48 and -34.78<y<-34.57 for x,y in p): continue
+                  groups[key].append({'id':sum(map(len,groups.values()))+1,'tags':{k:v for k,v in t.items() if k in ('natural','waterway','highway','leisure','landuse')},'geometry':[{'lat':round(y,5),'lon':round(x,5)} for x,y in p]})
+          for k,v in groups.items():
+              assert v,k
+              with open('assets/maps/'+k+'.json','w') as f: json.dump({'elements':v},f,separators=(',',':'))
+          PY
+          git config user.name 'AeroControl cartography'
+          git config user.email 'actions@users.noreply.github.com'
+          git add assets/maps
+          git commit -m 'Publish local OpenStreetMap data' && git push
