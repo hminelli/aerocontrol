@@ -13,7 +13,7 @@ async function engine(){
 self.onmessage=async({data})=>{
   try{
     const tts=await engine();
-    const {text,voiceId='ef_dora'}=data.options||{};
+    const {text,voiceId='af_bella'}=data.options||{};
     const audio=await tts.generate(text,{voice:voiceId});
     const wav=audio.toWav();
     const bytes=wav instanceof ArrayBuffer?wav:wav.buffer.slice(wav.byteOffset,wav.byteOffset+wav.byteLength);
