@@ -3,7 +3,7 @@
 let enginePromise;
 async function engine(){
   if(!enginePromise)enginePromise=(async()=>{
-    const {KokoroTTS}=await import('https://esm.sh/kokoro-js@1.2.1');
+    const {KokoroTTS}=await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm');
     return KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:'q8',device:'wasm',progress_callback:p=>{
       if(p?.loaded&&p?.total)self.postMessage({progress:Math.round(100*p.loaded/p.total)});
     }});
