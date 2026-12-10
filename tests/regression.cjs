@@ -18,3 +18,8 @@ assert(html.includes('cancelRadioVoice();window.speechSynthesis?.cancel();radioV
 assert(html.includes('epoch!==radioVoiceGeneration'));
 assert(html.includes('mixed10'));
 console.log('Regression checks passed: syntax, checkpoint geometry, late/short/invalid holds, shared validation and radio wiring.');
+
+const groundFn=html.match(/function groundRouteConflict\([^\n]+/)[0];
+vm.runInContext(groundFn,ctx);
+assert.equal(run('groundRouteConflict({pos:[0,0],model:"C172",speedKt:5},{pos:[0,65],model:"BE58",hold:true},[100,0],1)'),false);
+assert.equal(run('groundRouteConflict({pos:[0,0],model:"C172",speedKt:5},{pos:[20,0],model:"BE58",hold:true},[100,0],1)'),true);
